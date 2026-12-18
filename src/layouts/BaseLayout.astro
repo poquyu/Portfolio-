@@ -1,0 +1,114 @@
+---
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '../styles/global.css';
+import { siteConfig } from '../data/site';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = siteConfig.description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#f7f4ee" />
+  </head>
+  <body class="bg-paper text-ink antialiased selection:bg-accent/15 selection:text-ink">
+    <div class="min-h-screen flex flex-col">
+      <header class="border-b border-hairline bg-paper">
+        <div class="max-w-[920px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+          <a
+            href="/"
+            class="text-[15px] font-medium text-ink hover:text-accent whitespace-nowrap"
+          >
+            {siteConfig.shortName}
+          </a>
+
+          <nav aria-label="Primary" class="flex items-center gap-4 sm:gap-6 text-[14px]">
+            {
+              siteConfig.nav.map((item) => (
+                <a
+                  href={item.href}
+                  class="text-ink-secondary hover:text-ink whitespace-nowrap"
+                >
+                  {item.label}
+                </a>
+              ))
+            }
+            <span class="hidden sm:inline-block h-3.5 w-px bg-hairline-strong" aria-hidden="true"></span>
+            <a
+              href={siteConfig.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hidden sm:inline-flex items-center gap-1 text-ink-secondary hover:text-ink whitespace-nowrap"
+            >
+              <span>GitHub</span>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+                class="text-ink-muted"
+              >
+                <path
+                  d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="flex-1 w-full max-w-[920px] mx-auto px-5 sm:px-8">
+        <slot />
+      </main>
+
+      <footer class="mt-20 border-t border-hairline bg-paper">
+        <div class="max-w-[920px] mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-[13px] text-ink-muted">
+          <p class="m-0">{siteConfig.name}</p>
+          <div class="flex flex-wrap items-center gap-5">
+            <a
+              href={siteConfig.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-ink-secondary hover:text-ink"
+            >
+              GitHub
+            </a>
+            <a
+              href={siteConfig.linkedinUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-ink-secondary hover:text-ink"
+            >
+              LinkedIn
+            </a>
+            <a
+              href={`mailto:${siteConfig.email}`}
+              class="text-ink-secondary hover:text-ink font-mono text-[12.5px]"
+            >
+              {siteConfig.email}
+            </a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

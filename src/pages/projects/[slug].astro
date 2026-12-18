@@ -1,0 +1,255 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import 'katex/dist/katex.min.css';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import MetricStrip from '../../components/MetricStrip.astro';
+import { siteConfig } from '../../data/site';
+import { estimateReadingTime } from '../../lib/readingTime';
+
+export async function getStaticPaths() {
+  const projects = (await getCollection('projects')).sort(
+    (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+  );
+
+  return projects.map((project, index) => ({
+    params: { slug: project.data.slug },
+    props: {
+      project,
+      prevProject: index > 0 ? projects[index - 1] : null,
+      nextProject: index < projects.length - 1 ? projects[index + 1] : null,
+    },
+  }));
+}
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  prevProject: CollectionEntry<'projects'> | null;
+  nextProject: CollectionEntry<'projects'> | null;
+}
+
+const { project, prevProject, nextProject } = Astro.props;
+const { Content } = await render(project);
+
+const { title, summary, date, status, liveUrl, liveLabel, repoUrl, stack, metrics, coverImage } =
+  project.data;
+
+const formattedDate = date.toISOString().slice(0, 10);
+
+const statusMeta: Record<'live' | 'wip' | 'archived', { label: string; dotClass: string }> = {
+  live: { label: 'Live', dotClass: 'bg-status-live' },
+  wip: { label: 'In progress', dotClass: 'bg-status-wip' },
+  archived: { label: 'Archived', dotClass: 'bg-status-archived' },
+};
+
+const currentStatus = statusMeta[status];
+
+const normalizedCover =
+  typeof coverImage === 'string'
+    ? { src: coverImage, alt: title, caption: undefined }
+    : coverImage;
+
+const strippedBody = (project.body ?? '').replace(/<!--[\s\S]*?-->/g, '').trim();
+const hasBody = strippedBody.length > 0;
+const readingTime = estimateReadingTime(project.body);
+const prevReadingTime = prevProject ? estimateReadingTime(prevProject.body) : null;
+const nextReadingTime = nextProject ? estimateReadingTime(nextProject.body) : null;
+---
+
+<BaseLayout title={`${title} — ${siteConfig.name}`} description={summary}>
+  <div class="pt-8 sm:pt-10">
+    <a
+      href="/"
+      class="inline-flex items-center gap-1.5 text-[13.5px] text-ink-secondary hover:text-ink"
+    >
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path
+          d="M12.5 8H3.5M3.5 8L7.5 4M3.5 8L7.5 12"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <span>All projects</span>
+    </a>
+  </div>
+
+  <header class="mt-6 pb-8 border-b border-hairline">
+    <div class="flex flex-wrap items-center gap-3 text-[13px] text-ink-muted">
+      <time datetime={formattedDate} class="font-mono tabular-nums">
+        {formattedDate}
+      </time>
+      <span aria-hidden="true" class="text-hairline-strong">/</span>
+      <span class="inline-flex items-center gap-2 text-ink-secondary">
+        <span class:list={['w-1.5 h-1.5 rounded-full', currentStatus.dotClass]} aria-hidden="true"></span>
+        <span>{currentStatus.label}</span>
+      </span>
+      {
+        readingTime && (
+          <>
+            <span aria-hidden="true" class="text-hairline-strong">/</span>
+            <span class="font-mono tabular-nums">{readingTime.label}</span>
+          </>
+        )
+      }
+    </div>
+
+    <h1 class="mt-3 text-[30px] sm:text-[38px] font-medium leading-[1.15] tracking-[-0.02em] text-ink">
+      {title}
+    </h1>
+
+    <p class="mt-3 text-[16px] sm:text-[18px] leading-[1.6] text-ink-secondary max-w-[65ch]">
+      {summary}
+    </p>
+
+    <ul class="mt-5 flex flex-wrap items-center gap-2 list-none p-0 m-0" aria-label="Technology stack">
+      {
+        stack.map((item) => (
+          <li class="font-mono text-[12px] leading-4 text-ink-secondary bg-recessed border border-hairline rounded-[4px] px-2.5 py-1">
+            {item}
+          </li>
+        ))
+      }
+    </ul>
+
+    {
+      (liveUrl || repoUrl) && (
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+          {liveUrl && (
+            <a
+              href={liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 h-10 px-4 rounded-[8px] bg-ink text-sheet hover:bg-[#312b23] text-[14px] font-medium"
+            >
+              <span>{liveLabel ?? 'Live demo'}</span>
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path
+                  d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </a>
+          )}
+
+          {repoUrl && (
+            <a
+              href={repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 h-10 px-4 rounded-[8px] bg-sheet text-ink border border-hairline-strong hover:bg-recessed text-[14px] font-medium"
+            >
+              <span>Source code</span>
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path
+                  d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </a>
+          )}
+        </div>
+      )
+    }
+  </header>
+
+  {
+    metrics.length > 0 && (
+      <section aria-label="Measured metrics" class="mt-8">
+        <MetricStrip metrics={metrics} />
+      </section>
+    )
+  }
+
+  {
+    normalizedCover && (
+      <figure class="mt-8 max-w-[760px]">
+        <img
+          src={normalizedCover.src}
+          alt={normalizedCover.alt}
+          class="block w-full h-auto rounded-[8px] border border-hairline-strong bg-recessed shadow-[0_2px_8px_rgba(31,27,22,0.06)]"
+          loading="eager"
+        />
+        {normalizedCover.caption && (
+          <figcaption class="mt-2 text-[13px] leading-[1.5] text-ink-muted">
+            {normalizedCover.caption}
+          </figcaption>
+        )}
+      </figure>
+    )
+  }
+
+  <div class="mt-10 max-w-[760px]">
+    {
+      hasBody ? (
+        <article class="case-prose">
+          <Content />
+        </article>
+      ) : (
+        <div class="bg-sheet border border-hairline rounded-[8px] p-6 max-w-[68ch]">
+          <p class="m-0 text-[14.5px] leading-[1.65] text-ink-secondary">
+            Case study write-up pending. The summary, stack, and measured metrics above reflect the current repository.
+          </p>
+        </div>
+      )
+    }
+  </div>
+
+  <nav aria-label="Project navigation" class="mt-16 pt-8 border-t border-hairline space-y-6">
+    <div>
+      <a
+        href="/"
+        class="inline-flex items-center gap-1.5 text-[14px] text-ink-secondary hover:text-ink"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path
+            d="M12.5 8H3.5M3.5 8L7.5 4M3.5 8L7.5 12"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span>Back to all projects</span>
+      </a>
+    </div>
+
+    {
+      (prevProject || nextProject) && (
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {prevProject ? (
+            <a
+              href={`/projects/${prevProject.data.slug}/`}
+              class="block bg-sheet border border-hairline hover:border-hairline-strong rounded-[8px] p-4"
+            >
+              <span class="block font-mono text-[12px] text-ink-muted tabular-nums">
+                Previous{prevReadingTime ? ` · ${prevReadingTime.label}` : ''}
+              </span>
+              <span class="mt-1 block text-[15px] font-medium text-ink">{prevProject.data.title}</span>
+            </a>
+          ) : (
+            <div class="hidden sm:block" aria-hidden="true" />
+          )}
+
+          {nextProject && (
+            <a
+              href={`/projects/${nextProject.data.slug}/`}
+              class="block bg-sheet border border-hairline hover:border-hairline-strong rounded-[8px] p-4 sm:text-right"
+            >
+              <span class="block font-mono text-[12px] text-ink-muted tabular-nums">
+                Next{nextReadingTime ? ` · ${nextReadingTime.label}` : ''}
+              </span>
+              <span class="mt-1 block text-[15px] font-medium text-ink">{nextProject.data.title}</span>
+            </a>
+          )}
+        </div>
+      )
+    }
+  </nav>
+</BaseLayout>

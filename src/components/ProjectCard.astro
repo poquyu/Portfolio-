@@ -1,0 +1,181 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { estimateReadingTime } from '../lib/readingTime';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  index: number;
+}
+
+const { project, index } = Astro.props;
+const { title, slug, summary, date, status, liveUrl, repoUrl, stack, metrics, coverImage } =
+  project.data;
+
+const indexLabel = String(index + 1).padStart(2, '0');
+const yearMonth = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+
+const statusMeta: Record<'live' | 'wip' | 'archived', { label: string; dotClass: string }> = {
+  live: { label: 'Live', dotClass: 'bg-status-live' },
+  wip: { label: 'In progress', dotClass: 'bg-status-wip' },
+  archived: { label: 'Archived', dotClass: 'bg-status-archived' },
+};
+
+const currentStatus = statusMeta[status];
+const caseStudyHref = `/projects/${slug}/`;
+
+const normalizedCover =
+  typeof coverImage === 'string'
+    ? { src: coverImage, alt: title }
+    : coverImage
+      ? { src: coverImage.src, alt: coverImage.alt }
+      : null;
+
+const readingTime = estimateReadingTime(project.body);
+const visibleStack = stack.slice(0, 6);
+const remainingStackCount = stack.length - visibleStack.length;
+---
+
+<article class="bg-sheet border border-hairline rounded-[12px] p-5 sm:p-6 shadow-[0_1px_2px_rgba(31,27,22,0.04)]">
+  <div class="flex flex-wrap items-center justify-between gap-3 text-[12px] text-ink-muted">
+    <div class="flex items-center gap-3 font-mono tabular-nums">
+      <span>{indexLabel}</span>
+      <span aria-hidden="true" class="text-hairline-strong">/</span>
+      <time datetime={date.toISOString().slice(0, 10)}>{yearMonth}</time>
+      {
+        readingTime && (
+          <>
+            <span aria-hidden="true" class="text-hairline-strong">·</span>
+            <span>{readingTime.label}</span>
+          </>
+        )
+      }
+    </div>
+
+    <div class="inline-flex items-center gap-2 text-ink-secondary">
+      <span class:list={['w-1.5 h-1.5 rounded-full', currentStatus.dotClass]} aria-hidden="true"></span>
+      <span>{currentStatus.label}</span>
+    </div>
+  </div>
+
+  <h3 class="mt-3 text-[20px] sm:text-[22px] font-medium leading-[1.25] tracking-[-0.01em] text-ink">
+    <a href={caseStudyHref} class="hover:text-accent">
+      {title}
+    </a>
+  </h3>
+
+  <p class="mt-2 text-[14.5px] sm:text-[15px] leading-[1.6] text-ink-secondary max-w-[65ch]">
+    {summary}
+  </p>
+
+  {
+    normalizedCover && (
+      <a
+        href={caseStudyHref}
+        class="mt-5 block overflow-hidden rounded-[8px] border border-hairline-strong bg-recessed shadow-[0_2px_8px_rgba(31,27,22,0.06)] hover:border-ink-muted"
+      >
+        <img
+          src={normalizedCover.src}
+          alt={normalizedCover.alt}
+          class="block w-full aspect-[16/9] object-cover object-top"
+          loading="lazy"
+        />
+      </a>
+    )
+  }
+
+  {
+    metrics.length > 0 && (
+      <dl class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-px bg-hairline border border-hairline rounded-[8px] overflow-hidden">
+        {metrics.slice(0, 3).map((metric) => (
+          <div class="bg-paper/65 px-4 py-3">
+            <dt class="text-[12px] leading-4 text-ink-muted">{metric.label}</dt>
+            <dd class="mt-1 font-mono text-[18px] font-medium leading-none tabular-nums text-ink">
+              {metric.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    )
+  }
+
+  <div class="mt-5 pt-4 border-t border-hairline flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <ul class="flex flex-wrap items-center gap-1.5 list-none p-0 m-0" aria-label="Technology stack">
+      {
+        visibleStack.map((item) => (
+          <li class="font-mono text-[12px] leading-4 text-ink-secondary bg-recessed border border-hairline rounded-[4px] px-2 py-1">
+            {item}
+          </li>
+        ))
+      }
+      {
+        remainingStackCount > 0 && (
+          <li class="font-mono text-[12px] leading-4 tabular-nums text-ink-muted bg-paper border border-hairline rounded-[4px] px-2 py-1">
+            +{remainingStackCount}
+          </li>
+        )
+      }
+    </ul>
+
+    <div class="flex flex-wrap items-center gap-4 text-[13.5px] font-medium shrink-0">
+      <a
+        href={caseStudyHref}
+        class="inline-flex items-center gap-1.5 text-accent hover:text-accent-hover"
+      >
+        <span>Case study</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path
+            d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </a>
+
+      {
+        liveUrl && (
+          <a
+            href={liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 text-ink-secondary hover:text-ink"
+          >
+            <span>Live</span>
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </a>
+        )
+      }
+
+      {
+        repoUrl && (
+          <a
+            href={repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 text-ink-secondary hover:text-ink"
+          >
+            <span>Code</span>
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </a>
+        )
+      }
+    </div>
+  </div>
+</article>

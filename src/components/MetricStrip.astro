@@ -1,0 +1,46 @@
+---
+interface Metric {
+  label: string;
+  value: string;
+}
+
+interface Props {
+  metrics: Metric[];
+  compact?: boolean;
+}
+
+const { metrics, compact = false } = Astro.props;
+const colClass =
+  metrics.length === 1
+    ? 'grid-cols-1'
+    : metrics.length === 2
+      ? 'grid-cols-2'
+      : metrics.length >= 4
+        ? 'grid-cols-2 sm:grid-cols-4'
+        : 'grid-cols-1 sm:grid-cols-3';
+---
+
+{
+  metrics.length > 0 && (
+    <dl
+      class:list={[
+        'grid gap-px bg-hairline border border-hairline rounded-[8px] overflow-hidden',
+        colClass,
+      ]}
+    >
+      {metrics.map((metric) => (
+        <div class:list={['bg-sheet', compact ? 'px-4 py-3' : 'px-5 py-4']}>
+          <dt class="text-[12px] leading-4 text-ink-muted">{metric.label}</dt>
+          <dd
+            class:list={[
+              'mt-1 font-mono font-medium tabular-nums text-ink leading-none',
+              compact ? 'text-[18px] sm:text-[20px]' : 'text-[24px] sm:text-[28px]',
+            ]}
+          >
+            {metric.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
